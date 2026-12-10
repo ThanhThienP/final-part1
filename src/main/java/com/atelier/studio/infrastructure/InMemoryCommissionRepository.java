@@ -29,4 +29,8 @@ public class InMemoryCommissionRepository implements CommissionRepository {
     public List<GarmentCommission> findAll() {
         return new ArrayList<>(store.values());
     }
+
+    public void clear() {
+        store.clear();
+    }
 }
