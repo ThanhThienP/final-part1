@@ -1,0 +1,178 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "com.atelier.studio.web" {
+  class CommissionController {
+    - facade: CommissionFacade
+    + createCommission(req: CreateCommissionRequest): ResponseEntity<GarmentCommission>
+    + transitionStage(id: String, req: StageTransitionRequest): ResponseEntity<GarmentCommission>
+    + getCommission(id: String): ResponseEntity<GarmentCommission>
+    + getSewingGuide(id: String): ResponseEntity<SewingGuideResponse>
+    + listCommissions(stage: String, garmentType: String): ResponseEntity<List<GarmentCommission>>
+  }
+  class ApiExceptionHandler {
+    + handleInvalid(ex: InvalidCommissionException): ResponseEntity<ApiErrorResponse>
+    + handleNotFound(ex: CommissionNotFoundException): ResponseEntity<ApiErrorResponse>
+    + handleIllegalTransition(ex: IllegalStageTransitionException): ResponseEntity<ApiErrorResponse>
+  }
+}
+
+package "com.atelier.studio.application" {
+  class CommissionFacade <<Facade>> {
+    - garmentFactory: GarmentFactory
+    - pricingStrategies: Map<PricingTier, PricingStrategy>
+    - repository: CommissionRepository
+    - eventPublisher: ApplicationEventPublisher
+    + createCommission(req: CreateCommissionRequest): GarmentCommission
+    + transitionStage(id: String, targetStage: CommissionStage): GarmentCommission
+    + getCommission(id: String): GarmentCommission
+    + getSewingGuide(id: String): SewingGuide
+    + listCommissions(stage: CommissionStage, type: GarmentType): List<GarmentCommission>
+  }
+}
+
+package "com.atelier.studio.domain" {
+  interface CommissionRepository <<Port>> {
+    + save(commission: GarmentCommission): GarmentCommission
+    + findById(id: String): Optional<GarmentCommission>
+    + findAll(): List<GarmentCommission>
+  }
+
+  class GarmentCommission <<Builder>> {
+    - id: String
+    - clientName: String
+    - garmentType: GarmentType
+    - fabric: String
+    - measurements: Measurements
+    - embellishments: List<EmbellishmentType>
+    - basePrice: BigDecimal
+    - embellishmentTotal: BigDecimal
+    - subtotal: BigDecimal
+    - pricingTier: PricingTier
+    - finalTotal: BigDecimal
+    - estimatedHours: double
+    - state: CommissionState
+    - sewingGuide: SewingGuide
+    - createdAt: Instant
+    + transitionTo(target: CommissionStage): void
+  }
+
+  class GarmentFactory <<Factory Method>> {
+    + createGarment(type: GarmentType): Garment
+    + createGuideTemplate(type: GarmentType): SewingGuideTemplate
+  }
+
+  interface Garment {
+    + getGarmentType(): GarmentType
+    + getBasePrice(): BigDecimal
+    + getBaseHours(): double
+    + getTotalPrice(): BigDecimal
+    + getTotalHours(): double
+    + getYardageMeters(): double
+    + getSeamAllowanceMm(): int
+    + getEmbellishmentSteps(): List<SewingStep>
+  }
+
+  class Skirt
+  class Dress
+  class Jacket
+  class Gown
+
+  abstract class GarmentDecorator <<Decorator>> {
+    # wrapped: Garment
+  }
+  class SilkLiningDecorator
+  class LaceTrimDecorator
+  class HandEmbroideryDecorator
+  class HiddenPocketsDecorator
+
+  abstract class SewingGuideTemplate <<Template Method>> {
+    + generateGuide(garment: Garment, fabric: String, m: Measurements): SewingGuide
+    # constructGarmentSteps(m: Measurements): List<SewingStep>
+    # pressingAndFitNotes(): String
+  }
+  class SkirtSewingGuide
+  class DressSewingGuide
+  class JacketSewingGuide
+  class GownSewingGuide
+
+  interface PricingStrategy <<Strategy>> {
+    + calculateFinalTotal(subtotal: BigDecimal): BigDecimal
+  }
+  class StandardAtelierPricing
+  class RushOrderPricing
+  class ApprenticeWorkshopPricing
+
+  interface CommissionState <<State>> {
+    + getStage(): CommissionStage
+    + transitionTo(target: CommissionStage): CommissionState
+  }
+  class DraftedState
+  class CuttingState
+  class SewingState
+  class FittingState
+  class CompletedState
+  class CancelledState
+
+  class CommissionStageChangedEvent <<Event>> {
+    - commissionId: String
+    - clientName: String
+    - previousStage: CommissionStage
+    - newStage: CommissionStage
+  }
+}
+
+package "com.atelier.studio.infrastructure" {
+  class InMemoryCommissionRepository {
+    - store: ConcurrentHashMap<String, GarmentCommission>
+  }
+  class StudioWorkbenchListener <<Observer>> {
+    + onStageChanged(event: CommissionStageChangedEvent): void
+  }
+  class ClientFittingAlertListener <<Observer>> {
+    + onStageChanged(event: CommissionStageChangedEvent): void
+  }
+}
+
+CommissionController --> CommissionFacade
+CommissionFacade --> GarmentFactory
+CommissionFacade --> PricingStrategy
+CommissionFacade --> CommissionRepository
+CommissionFacade ..> CommissionStageChangedEvent : publishes
+
+InMemoryCommissionRepository ..|> CommissionRepository
+StudioWorkbenchListener ..> CommissionStageChangedEvent : listens
+ClientFittingAlertListener ..> CommissionStageChangedEvent : listens
+
+Skirt ..|> Garment
+Dress ..|> Garment
+Jacket ..|> Garment
+Gown ..|> Garment
+GarmentDecorator ..|> Garment
+GarmentDecorator o--> Garment
+SilkLiningDecorator --|> GarmentDecorator
+LaceTrimDecorator --|> GarmentDecorator
+HandEmbroideryDecorator --|> GarmentDecorator
+HiddenPocketsDecorator --|> GarmentDecorator
+
+SkirtSewingGuide --|> SewingGuideTemplate
+DressSewingGuide --|> SewingGuideTemplate
+JacketSewingGuide --|> SewingGuideTemplate
+GownSewingGuide --|> SewingGuideTemplate
+
+StandardAtelierPricing ..|> PricingStrategy
+RushOrderPricing ..|> PricingStrategy
+ApprenticeWorkshopPricing ..|> PricingStrategy
+
+DraftedState ..|> CommissionState
+CuttingState ..|> CommissionState
+SewingState ..|> CommissionState
+FittingState ..|> CommissionState
+CompletedState ..|> CommissionState
+CancelledState ..|> CommissionState
+
+GarmentCommission *-- CommissionState
+GarmentFactory ..> Garment
+GarmentFactory ..> SewingGuideTemplate
+@enduml

@@ -1,0 +1,30 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Client" as Client
+actor "Dressmaker" as Dressmaker
+actor "Learner" as Learner
+
+rectangle "Atelier Studio Monolith" {
+  usecase "UC-1: Create Custom\nGarment Commission" as UC1
+  usecase "UC-2: Advance or Cancel\nCrafting Stage" as UC2
+  usecase "UC-3: View Commission\nReceipt & Status" as UC3
+  usecase "UC-4: View Step-by-Step\nSewing & Stitch Guide" as UC4
+  usecase "UC-5: List Studio\nCommissions" as UC5
+  usecase "UC-6: Notify Workbench &\nClient on Stage Change" as UC6
+}
+
+Client --> UC1
+Client --> UC3
+
+Dressmaker --> UC1
+Dressmaker --> UC2
+Dressmaker --> UC3
+Dressmaker --> UC4
+Dressmaker --> UC5
+
+Learner --> UC4
+
+UC6 ..> UC2 : <<extend>>
+@enduml

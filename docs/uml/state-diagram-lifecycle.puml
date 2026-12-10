@@ -1,0 +1,21 @@
+@startuml
+[*] --> DRAFTED : POST /api/commissions
+
+DRAFTED --> CUTTING : PATCH (targetStage=CUTTING)
+DRAFTED --> CANCELLED : PATCH (targetStage=CANCELLED)
+
+CUTTING --> SEWING : PATCH (targetStage=SEWING)
+CUTTING --> CANCELLED : PATCH (targetStage=CANCELLED)
+
+SEWING --> FITTING : PATCH (targetStage=FITTING)
+SEWING --> CANCELLED : PATCH (targetStage=CANCELLED)
+
+FITTING --> COMPLETED : PATCH (targetStage=COMPLETED)
+note right of FITTING
+  Transition to CANCELLED
+  from FITTING is rejected (409)
+end note
+
+COMPLETED --> [*]
+CANCELLED --> [*]
+@enduml

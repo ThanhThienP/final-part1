@@ -1,0 +1,32 @@
+@startuml
+actor Client
+participant "CommissionController" as Ctrl
+participant "CommissionFacade" as Facade
+participant "GarmentFactory" as Factory
+participant "GarmentDecorator" as Decorator
+participant "SewingGuideTemplate" as Guide
+participant "PricingStrategy" as Pricing
+participant "GarmentCommission.Builder" as Builder
+participant "CommissionRepository" as Repo
+
+Client -> Ctrl : POST /api/commissions
+Ctrl -> Facade : createCommission(request)
+Facade -> Factory : createGarment(garmentType)
+Factory --> Facade : baseGarment
+loop for each embellishment
+  Facade -> Decorator : wrap(garment, embellishment)
+  Decorator --> Facade : decoratedGarment
+end
+Facade -> Factory : createGuideTemplate(garmentType)
+Factory --> Facade : guideTemplate
+Facade -> Guide : generateGuide(decoratedGarment, fabric, measurements)
+Guide --> Facade : sewingGuide
+Facade -> Pricing : calculateFinalTotal(subtotal)
+Pricing --> Facade : finalTotal
+Facade -> Builder : build validated GarmentCommission (stage = DRAFTED)
+Builder --> Facade : commission
+Facade -> Repo : save(commission)
+Repo --> Facade : savedCommission
+Facade --> Ctrl : savedCommission
+Ctrl --> Client : 201 Created (GarmentCommission JSON)
+@enduml
