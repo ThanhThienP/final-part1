@@ -4,3 +4,19 @@ server:
 spring:
   application:
     name: atelier-studio-monolith
+
+atelier:
+  garments:
+    skirt:  { base-price: 85.00,  hours: 4.0,  yardage-meters: 1.8, seam-allowance-mm: 15 }
+    dress:  { base-price: 160.00, hours: 8.0,  yardage-meters: 3.0, seam-allowance-mm: 15 }
+    jacket: { base-price: 220.00, hours: 12.0, yardage-meters: 2.5, seam-allowance-mm: 15 }
+    gown:   { base-price: 380.00, hours: 20.0, yardage-meters: 5.0, seam-allowance-mm: 20 }
+  embellishments:
+    silk-lining:     { price: 45.00, hours: 2.0 }
+    lace-trim:       { price: 30.00, hours: 1.5 }
+    hand-embroidery: { price: 75.00, hours: 4.0 }
+    hidden-pockets:  { price: 20.00, hours: 1.0 }
+  pricing:
+    standard-multiplier: 1.00
+    rush-multiplier: 1.25
+    apprentice-workshop-multiplier: 0.85
